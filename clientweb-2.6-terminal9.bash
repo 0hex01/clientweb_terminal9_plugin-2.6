@@ -354,7 +354,7 @@ _terminal9_clientweb_open_native_window() {
         TERMINAL9_WINDOW_PRIVATE="$private_mode" \
         CLIENTWEB_INITIAL_URL="$target" \
         CLIENTWEB_INITIAL_PRIVATE="$private_mode" \
-        "$terminal9_bin"
+        "$terminal9_bin" 2>/dev/null
 }
 
 clientweb_window() {

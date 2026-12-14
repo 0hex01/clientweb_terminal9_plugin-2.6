@@ -246,6 +246,7 @@ struct ClientWebWindow {
     const Terminal9NativeHostV1 *native_host = nullptr;
     ClientWebWindow *parent = nullptr;
     std::string program_dir;
+    std::string pane_leaf;
     guint window_id = 0;
     std::vector<ClientWeb *> tabs;
     guint next_tab_id = 1;
@@ -698,6 +699,13 @@ static void set_window_title(ClientWebWindow *owner, const gchar *title)
         return;
     const gchar *display_title = owner->embedded
         ? "terminal9-CLIentWeb 2.3" : title;
+    g_autofree gchar *suffixed = nullptr;
+    if (!owner->pane_leaf.empty() &&
+        !strstr(display_title, owner->pane_leaf.c_str())) {
+        suffixed = g_strdup_printf("%s [%s]", display_title,
+                                   owner->pane_leaf.c_str());
+        display_title = suffixed;
+    }
     gtk_window_set_title(GTK_WINDOW(owner->window), display_title);
     if (owner->header_bar)
         gtk_header_bar_set_title(GTK_HEADER_BAR(owner->header_bar),
@@ -2963,7 +2971,7 @@ static void show_browser(ClientWeb *app)
                     if (row_height <= 0)
                         row_height = 18;
                     const gint terminal_height =
-                        static_cast<gint>(row_height * 5);
+                        static_cast<gint>(row_height * 8);
                     gtk_widget_set_size_request(
                         tab->terminal, -1, terminal_height);
                     gint status_height = 0;
@@ -6896,6 +6904,11 @@ static gboolean gate_join_poll(gpointer data)
                         leaf.compare(0, 4, "pane") == 0;
     if (!joined && ++app->gate_join_ticks < 100)
         return G_SOURCE_CONTINUE;
+    if (joined && app->owner) {
+        app->owner->pane_leaf = leaf;
+        set_window_title(app->owner,
+            gtk_window_get_title(GTK_WINDOW(app->owner->window)));
+    }
     app->gate_join_pending = false;
     app->gate_join_source = 0;
     if (app->gate_nav_deferred) {
